@@ -42,6 +42,8 @@ The saying is an **emote** by default, so players near you see it. Change it wit
 Outside dungeons and raids, WoW only lets addons use /say or /yell when you click something or
 type a command. Kill sayings happen on their own, so `say` falls back to an emote in the open
 world. Bragging works everywhere, because you click to do it.
+If the game blocks automatic messages on a channel, MurlocTracker shows the kill sayings in your
+own chat window instead and tells you.
 
 ## Commands
 

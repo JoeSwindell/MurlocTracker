@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.2"
+MT.VERSION = "0.1.3"
 
 local bit_band = bit.band
 local AFFIL_GROUP = 0x00000007   -- COMBATLOG_OBJECT_AFFILIATION_MINE | PARTY | RAID
@@ -71,6 +71,31 @@ local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffMurlocTracker|r: " .. msg)
 end
 
+-- Sends a chat message and remembers what sent it, so that if the game blocks the call
+-- (ADDON_ACTION_FORBIDDEN fires during it) we can say which feature it was and react.
+local sending
+function MT.SendChat(msg, channel, source, plain)
+    sending = { channel = channel, source = source, text = plain or msg }
+    SendChatMessage(msg, channel)
+    sending = nil
+end
+
+local function OnBlocked(fn)
+    local s = sending
+    db.blocked = { fn = tostring(fn), source = s and s.source, channel = s and s.channel, at = time() }
+    if s and s.source == "kill" then
+        -- Automatic kill sayings can't use this channel here: send them to our own window from now on.
+        db.blockedChannels[s.channel] = true
+        Print(("The game doesn't let addons send automatic messages to %s, so kill sayings will"
+            .. " show here instead. Party and guild may still work: /murloc chat party"):format(s.channel:lower()))
+        Print(s.text)
+    elseif s and s.source == "brag" then
+        Print("The game blocked the yell. Try again out of combat.")
+    else
+        Print(("The game blocked a call to |cffffd200%s|r. Please report this."):format(tostring(fn)))
+    end
+end
+
 local function CharKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
@@ -83,6 +108,7 @@ local function InitDB()
     db.ui = db.ui or { shown = true, locked = false }
     if db.announce == nil then db.announce = true end
     if CHAT_MODES[db.chat] == nil then db.chat = "emote" end
+    db.blockedChannels = db.blockedChannels or {}
     local key = CharKey()
     db.chars[key] = db.chars[key] or { total = 0, killingBlows = 0, byName = {}, byZone = {} }
     char = db.chars[key]
@@ -173,7 +199,7 @@ function MT.Brag()
     local i
     repeat i = math.random(#BRAGS) until i ~= lastBrag or #BRAGS == 1
     lastBrag = i
-    SendChatMessage(BRAGS[i]:format(char.total), "YELL")
+    MT.SendChat(BRAGS[i]:format(char.total), "YELL", "brag")
 end
 
 local dragged = false
@@ -344,12 +370,13 @@ local function SayKill(name, total)
     if channel == "PARTY" and not IsInGroup() then channel = true end
     if channel == "GUILD" and not IsInGuild() then channel = true end
 
+    -- A channel the game blocked for automatic messages before goes to our own window.
+    if channel ~= true and db.blockedChannels[channel] then channel = true end
+
     if channel == true then
         Print(text)
-    elseif channel == "EMOTE" then
-        SendChatMessage(": " .. text, "EMOTE")
     else
-        SendChatMessage(text, channel)
+        MT.SendChat(channel == "EMOTE" and (": " .. text) or text, channel, "kill", text)
     end
 end
 
@@ -427,8 +454,12 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent", function(self, event, arg1)
-    if event == "ADDON_LOADED" and arg1 == ADDON then
+events:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+events:RegisterEvent("ADDON_ACTION_BLOCKED")
+events:SetScript("OnEvent", function(self, event, arg1, arg2)
+    if event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
+        if arg1 == ADDON and db then OnBlocked(arg2) end
+    elseif event == "ADDON_LOADED" and arg1 == ADDON then
         InitDB()
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
@@ -519,6 +550,7 @@ SlashCmdList.MURLOCTRACKER = function(msg)
             return
         end
         db.chat = mode
+        db.blockedChannels = {}  -- picking a channel again retries it
         Print("Kill sayings now go to: " .. mode
             .. (mode == "say" and " (emote outside instances; WoW blocks addon /say in the world)" or ""))
     elseif cmd == "announce" then

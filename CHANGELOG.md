@@ -1,3 +1,13 @@
+# MurlocTracker 0.1.3
+
+## Fixed
+- No more "blocked from an action only available to the Blizzard UI" popup over and over. The game
+  doesn't let addons send automatic chat messages on some channels, which the kill saying did.
+  When that happens, MurlocTracker now sends kill sayings on that channel to your own chat window
+  instead and tells you once. Party and guild chat may still work: `/murloc chat party`. Picking a
+  channel with `/murloc chat` tries it again.
+- If the game ever blocks something else, MurlocTracker says what it was in chat.
+
 # MurlocTracker 0.1.2
 
 ## New
