@@ -1,0 +1,9 @@
+# Built packages
+*.zip
+
+# Editors and OS
+.vscode/
+*.code-workspace
+Thumbs.db
+desktop.ini
+.DS_Store
