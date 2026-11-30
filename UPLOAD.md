@@ -33,3 +33,24 @@ None. MurlocTracker has no dependencies.
   can send them the zip directly.
 - Watch the comments for murlocs it doesn't count. Add their names to `BUILTIN_KEYWORDS` or
   `BUILTIN_NAMES` in `Core.lua` for the next version, and bump the version when you do.
+
+## Automatic packaging
+
+The repository is set up for automatic packaging, the same way as AuctionSuite. Two ways:
+
+**Locally:** `python tools/package.py` checks everything (Lua compiles with LuaJIT, the TOC has a
+version, no BOMs, every file the TOC lists exists), then writes `dist/MurlocTracker-<version>.zip`.
+`--check-only` skips the zip.
+
+**On GitHub** (`.github/workflows/release.yml`, using the BigWigs packager and `.pkgmeta`):
+1. Bump `## Version` in `MurlocTracker/MurlocTracker.toc` (and `MT.VERSION` in `Core.lua`), add
+   the release notes at the top of `CHANGELOG.md`, and commit.
+2. Tag and push the tag, for example `git tag v0.1.2` then `git push origin v0.1.2`.
+3. The workflow runs the checks, builds the zip and attaches it to a GitHub release, with only the
+   newest `CHANGELOG.md` section as the release notes. Tags with "alpha" or "beta" in them are
+   marked as such.
+
+To upload to CurseForge automatically as well, add `## X-Curse-Project-ID: <id>` to
+`MurlocTracker/MurlocTracker.toc` (the ID is on the project page once it is approved), and add a
+repository secret `CF_API_KEY` with an API token from curseforge.com → My Profile → API Tokens.
+For Wago: `## X-Wago-ID: <id>` and a `WAGO_API_TOKEN` secret. Without them those uploads are skipped.
