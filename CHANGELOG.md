@@ -1,3 +1,19 @@
+# MurlocTracker 0.1.4
+
+## Fixed
+- The "blocked from an action only available to the Blizzard UI" popup at login. WoW: Forever
+  doesn't let addons read the combat log, and MurlocTracker was asking for it. That also meant no
+  kills were counted.
+- Kills are now counted by watching the murlocs you can see: their nameplates, your target, your
+  focus and the mob under your mouse. A murloc counts when it dies after it was fighting you or your
+  group and its name wasn't grey (tapped by someone else).
+
+## Changed
+- **Turn on enemy nameplates** (default key: V) so murlocs you kill without targeting them, for
+  example with area spells, are counted too.
+- Killing blows are no longer counted. The game doesn't tell addons who landed the killing blow
+  without the combat log.
+
 # MurlocTracker 0.1.3
 
 ## Fixed

@@ -19,10 +19,10 @@ Built for **World of Warcraft: Forever**.
   around, for example *"BEHOLD! 500 MURLOCS HAVE FALLEN BEFORE ME! THE SEA TREMBLES AT MY
   NAME!"* There are a dozen boastful lines.
 - **Minimap button:** click to brag, right-click to show or hide the counter, drag to move it.
-- **Stats on hover:** killing blows, kills this session, kills across all your characters, the
+- **Stats on hover:** kills this session, kills across all your characters, the
   murlocs you kill most and your top zones.
-- **Group kills count:** a murloc counts if you, your pet or your group hit it before it died.
-  Your own killing blows are counted separately.
+- **Group kills count:** a murloc counts if it was fighting you or your group when it died, and
+  it wasn't tapped by someone else.
 - **Milestones:** a message every 100 kills.
 - **Add your own murlocs:** target any mob and type `/murloc add` to count it.
 
@@ -68,6 +68,9 @@ own chat window instead and tells you.
 - Murlocs are recognized by name: anything with "Murloc", "Mur'gul" or "Mrgl" in it, the
   Bluegill, Greymist, Mirefin and Torn Fin tribes, Old Murk-Eye and Murkdeep. Missed one? Use
   `/murloc add` and let me know in the comments so the next version includes it.
-- A murloc counts if your group hit it, even if another player tagged it first.
+- **Turn on enemy nameplates** (default key: V). MurlocTracker sees murlocs through their
+  nameplates, your target, your focus and your mouse, so with nameplates on it also counts the
+  ones you kill without targeting them, for example with area spells.
+- Murlocs tapped by another player (grey name) don't count.
 
 Free, no automation, nothing paywalled. Feedback and bug reports are welcome in the comments.

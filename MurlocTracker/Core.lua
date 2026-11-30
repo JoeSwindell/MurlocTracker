@@ -4,13 +4,8 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.3"
+MT.VERSION = "0.1.4"
 
-local bit_band = bit.band
-local AFFIL_GROUP = 0x00000007   -- COMBATLOG_OBJECT_AFFILIATION_MINE | PARTY | RAID
-local AFFIL_MINE = 0x00000001    -- you and your pet
-local CONTROL_PLAYER = 0x00000100 -- COMBATLOG_OBJECT_CONTROL_PLAYER
-local REACTION_FRIENDLY = 0x00000010
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100
 
@@ -110,7 +105,7 @@ local function InitDB()
     if CHAT_MODES[db.chat] == nil then db.chat = "emote" end
     db.blockedChannels = db.blockedChannels or {}
     local key = CharKey()
-    db.chars[key] = db.chars[key] or { total = 0, killingBlows = 0, byName = {}, byZone = {} }
+    db.chars[key] = db.chars[key] or { total = 0, byName = {}, byZone = {} }
     char = db.chars[key]
 end
 
@@ -236,7 +231,6 @@ end
 local function AddStatsToTooltip()
     GameTooltip:AddLine("MurlocTracker")
     GameTooltip:AddDoubleLine("This character", char.total, 1, 1, 1, 1, 1, 1)
-    GameTooltip:AddDoubleLine("Killing blows", char.killingBlows, 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine("This session", sessionKills, 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine("All characters", AccountTotal(), 1, 1, 1, 1, 1, 1)
     local top = SortedTop(char.byName, 5)
@@ -380,20 +374,12 @@ local function SayKill(name, total)
     end
 end
 
-local function RecordKill(guid, name, killingBlow)
-    if counted[guid] then
-        -- PARTY_KILL and UNIT_DIED both fire; credit the killing blow if it arrives second.
-        if killingBlow and counted[guid] ~= "kb" then
-            counted[guid] = "kb"
-            char.killingBlows = char.killingBlows + 1
-        end
-        return
-    end
-    counted[guid] = killingBlow and "kb" or true
+local function RecordKill(guid, name)
+    if counted[guid] then return end
+    counted[guid] = true
     engaged[guid] = nil
 
     char.total = char.total + 1
-    if killingBlow then char.killingBlows = char.killingBlows + 1 end
     sessionKills = sessionKills + 1
     char.byName[name] = (char.byName[name] or 0) + 1
     local zone = GetRealZoneText() or "Unknown"
@@ -416,31 +402,43 @@ local function IsNPC(guid)
     return guid and (guid:find("^Creature") or guid:find("^Vehicle")) ~= nil
 end
 
-local function OnCombatLog()
-    local _, sub, _, srcGUID, _, srcFlags, _, dstGUID, dstName, dstFlags = CombatLogGetCurrentEventInfo()
-    if not dstGUID or not IsNPC(dstGUID) then return end
+-- This client doesn't let addons read the combat log (registering for it is forbidden),
+-- so we watch the murlocs we can see as units: nameplates, target, focus and mouseover.
+-- A murloc counts when it dies after we saw it in combat with tap rights for you or your
+-- group (its name isn't grey).
+local function CheckUnit(unit)
+    if not UnitExists(unit) or UnitIsPlayer(unit) then return end
+    local guid = UnitGUID(unit)
+    if not IsNPC(guid) or counted[guid] then return end
+    local name = UnitName(unit)
+    if not MT.IsMurloc(name) then return end
 
-    if sub == "UNIT_DIED" then
-        if engaged[dstGUID] and MT.IsMurloc(dstName) then RecordKill(dstGUID, dstName, false) end
-        return
-    end
-    if sub == "PARTY_KILL" then
-        if MT.IsMurloc(dstName) then
-            RecordKill(dstGUID, dstName, srcFlags and bit_band(srcFlags, AFFIL_MINE) ~= 0)
-        end
-        return
-    end
-
-    -- Anything our group does to a hostile/neutral murloc NPC marks it as engaged.
-    if srcFlags and bit_band(srcFlags, AFFIL_GROUP) ~= 0
-        and dstFlags and bit_band(dstFlags, CONTROL_PLAYER) == 0
-        and bit_band(dstFlags, REACTION_FRIENDLY) == 0
-        and not counted[dstGUID] and MT.IsMurloc(dstName) then
-        engaged[dstGUID] = GetTime()
+    if UnitIsDead(unit) then
+        if engaged[guid] and not UnitIsTapDenied(unit) then RecordKill(guid, name) end
+    elseif UnitAffectingCombat(unit) and UnitCanAttack("player", unit) and not UnitIsTapDenied(unit) then
+        engaged[guid] = GetTime()
     end
 end
 
--- Forget murlocs we touched but never saw die (evaded, killed by others out of range...).
+local function SafeCheck(unit)
+    -- Some unit info can be hidden from addons in some places; never let that spam errors.
+    pcall(CheckUnit, unit)
+end
+
+local WATCHED = { target = true, focus = true, mouseover = true, softenemy = true }
+local function IsWatchedUnit(unit)
+    return unit and (WATCHED[unit] or unit:find("^nameplate%d") ~= nil)
+end
+
+local function CheckAll()
+    for unit in pairs(WATCHED) do SafeCheck(unit) end
+    for i = 1, 40 do
+        local unit = "nameplate" .. i
+        if UnitExists(unit) then SafeCheck(unit) end
+    end
+end
+
+-- Forget murlocs we saw fighting but never saw die (evaded, killed out of sight...).
 local function Prune()
     local cutoff = GetTime() - 600
     for guid, t in pairs(engaged) do
@@ -452,12 +450,33 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local events = CreateFrame("Frame")
-events:RegisterEvent("ADDON_LOADED")
-events:RegisterEvent("PLAYER_LOGIN")
-events:RegisterEvent("ADDON_ACTION_FORBIDDEN")
-events:RegisterEvent("ADDON_ACTION_BLOCKED")
+local function TryRegister(event)
+    -- An event this client doesn't have raises an error; skip it instead.
+    pcall(events.RegisterEvent, events, event)
+end
+TryRegister("ADDON_LOADED")
+TryRegister("PLAYER_LOGIN")
+TryRegister("ADDON_ACTION_FORBIDDEN")
+TryRegister("ADDON_ACTION_BLOCKED")
+
+local UNIT_EVENTS = {
+    UNIT_HEALTH = true, UNIT_FLAGS = true, UNIT_THREAT_LIST_UPDATE = true,
+    NAME_PLATE_UNIT_ADDED = true, NAME_PLATE_UNIT_REMOVED = true,
+}
+
 events:SetScript("OnEvent", function(self, event, arg1, arg2)
-    if event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
+    if UNIT_EVENTS[event] then
+        if IsWatchedUnit(arg1) then SafeCheck(arg1) end
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        SafeCheck("target")
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+        SafeCheck("mouseover")
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        CheckAll()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        CheckAll()
+        Prune()
+    elseif event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
         if arg1 == ADDON and db then OnBlocked(arg2) end
     elseif event == "ADDON_LOADED" and arg1 == ADDON then
         InitDB()
@@ -465,12 +484,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
     elseif event == "PLAYER_LOGIN" then
         ApplyUI()
         ApplyMinimap()
-        self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
-        self:RegisterEvent("PLAYER_REGEN_ENABLED")
-    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        OnCombatLog()
-    elseif event == "PLAYER_REGEN_ENABLED" then
-        Prune()
+        for e in pairs(UNIT_EVENTS) do TryRegister(e) end
+        TryRegister("PLAYER_TARGET_CHANGED")
+        TryRegister("UPDATE_MOUSEOVER_UNIT")
+        TryRegister("PLAYER_REGEN_DISABLED")
+        TryRegister("PLAYER_REGEN_ENABLED")
     end
 end)
 
@@ -478,8 +496,8 @@ end)
 -- Slash commands
 ---------------------------------------------------------------------------
 local function PrintStats()
-    Print(("%d murlocs on this character (%d killing blows), %d this session, %d on all characters.")
-        :format(char.total, char.killingBlows, sessionKills, AccountTotal()))
+    Print(("%d murlocs on this character, %d this session, %d on all characters.")
+        :format(char.total, sessionKills, AccountTotal()))
     if char.firstKill then
         Print("First kill: " .. date("%Y-%m-%d %H:%M", char.firstKill)
             .. ", last kill: " .. date("%Y-%m-%d %H:%M", char.lastKill))
@@ -561,7 +579,7 @@ SlashCmdList.MURLOCTRACKER = function(msg)
             Print("This wipes this character's murloc count. Type /murloc reset confirm")
             return
         end
-        db.chars[CharKey()] = { total = 0, killingBlows = 0, byName = {}, byZone = {} }
+        db.chars[CharKey()] = { total = 0, byName = {}, byZone = {} }
         char = db.chars[CharKey()]
         sessionKills = 0
         UpdateLabel()
