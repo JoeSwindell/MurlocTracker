@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.4"
+MT.VERSION = "0.1.5"
 
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100
@@ -82,7 +82,7 @@ local function OnBlocked(fn)
         -- Automatic kill sayings can't use this channel here: send them to our own window from now on.
         db.blockedChannels[s.channel] = true
         Print(("The game doesn't let addons send automatic messages to %s, so kill sayings will"
-            .. " show here instead. Party and guild may still work: /murloc chat party"):format(s.channel:lower()))
+            .. " show here instead. You can pick Party or Guild chat in the options (/murloc)."):format(s.channel:lower()))
         Print(s.text)
     elseif s and s.source == "brag" then
         Print("The game blocked the yell. Try again out of combat.")
@@ -211,8 +211,7 @@ frame:SetScript("OnDragStop", function(self)
 end)
 frame:SetScript("OnClick", function(_, button)
     if button == "RightButton" then
-        db.ui.locked = not db.ui.locked
-        Print(db.ui.locked and "Counter locked." or "Counter unlocked. Drag to move.")
+        MT.OpenOptions()
     elseif dragged then
         dragged = false  -- releasing a drag isn't a brag
     else
@@ -252,8 +251,8 @@ frame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     AddStatsToTooltip()
     GameTooltip:AddLine("Click to yell your count!", 0.2, 1, 0.2)
-    GameTooltip:AddLine(db.ui.locked and "Right-click to unlock" or "Drag to move, right-click to lock",
-        0.5, 0.5, 0.5)
+    if not db.ui.locked then GameTooltip:AddLine("Drag to move", 0.5, 0.5, 0.5) end
+    GameTooltip:AddLine("Right-click for options", 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end)
 frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -319,8 +318,7 @@ mini:SetScript("OnClick", function(_, button)
     if miniDragged then
         miniDragged = false
     elseif button == "RightButton" then
-        db.ui.shown = not db.ui.shown
-        frame:SetShown(db.ui.shown)
+        MT.OpenOptions()
     else
         MT.Brag()
     end
@@ -329,7 +327,7 @@ mini:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     AddStatsToTooltip()
     GameTooltip:AddLine("Click to yell your count!", 0.2, 1, 0.2)
-    GameTooltip:AddLine("Right-click to show or hide the counter", 0.5, 0.5, 0.5)
+    GameTooltip:AddLine("Right-click for options", 0.5, 0.5, 0.5)
     GameTooltip:AddLine("Drag to move this button", 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end)
@@ -493,98 +491,85 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
 end)
 
 ---------------------------------------------------------------------------
--- Slash commands
+-- Settings API (used by the options window in Options.lua)
 ---------------------------------------------------------------------------
-local function PrintStats()
-    Print(("%d murlocs on this character, %d this session, %d on all characters.")
-        :format(char.total, sessionKills, AccountTotal()))
-    if char.firstKill then
-        Print("First kill: " .. date("%Y-%m-%d %H:%M", char.firstKill)
-            .. ", last kill: " .. date("%Y-%m-%d %H:%M", char.lastKill))
-    end
-    for i, e in ipairs(SortedTop(char.byName, 10)) do
-        Print(("  %d. %s: %d"):format(i, e[1], e[2]))
-    end
+MT.Print = Print
+MT.CHAT_ORDER = {
+    { key = "emote", label = "Emote (players near you)" },
+    { key = "say", label = "Say (emote outside dungeons and raids)" },
+    { key = "party", label = "Party chat" },
+    { key = "guild", label = "Guild chat" },
+    { key = "self", label = "Only my chat window" },
+    { key = "off", label = "Off" },
+}
+MT.MILESTONES_EVERY = MILESTONES_EVERY
+
+function MT.GetDB() return db end
+
+function MT.SetCounterShown(shown)
+    db.ui.shown = shown and true or false
+    frame:SetShown(db.ui.shown)
 end
 
-local function Help()
-    Print("commands (/murloc or /mt):")
-    Print("  /murloc - show stats")
-    Print("  /murloc brag - yell your count (or click the counter)")
-    Print("  /murloc show | hide - toggle the counter")
-    Print("  /murloc minimap - show or hide the minimap button")
-    Print("  /murloc lock | unlock - lock the counter in place")
-    Print("  /murloc add [name] - count a mob as a murloc (uses your target if no name)")
-    Print("  /murloc remove <name> - stop counting a custom name")
-    Print("  /murloc list - show custom murloc names")
-    Print("  /murloc chat <emote|say|party|guild|self|off> - where the kill saying goes")
-    Print("  /murloc announce - toggle milestone messages every " .. MILESTONES_EVERY .. " kills")
-    Print("  /murloc reset confirm - reset this character's count")
+function MT.SetLocked(locked)
+    db.ui.locked = locked and true or false
 end
 
+function MT.SetMinimapShown(shown)
+    db.ui.minimapHidden = not shown
+    mini:SetShown(shown and true or false)
+end
+
+function MT.SetChatMode(mode)
+    if CHAT_MODES[mode] == nil then return end
+    db.chat = mode
+    db.blockedChannels = {}  -- picking a channel again retries it
+end
+
+function MT.SetAnnounce(on)
+    db.announce = on and true or false
+end
+
+function MT.AddCustom(name)
+    name = name and name:gsub("^%s+", ""):gsub("%s+$", "")
+    if not name or name == "" then return false end
+    db.custom[name:lower()] = true
+    return true, name
+end
+
+function MT.RemoveCustom(name)
+    db.custom[name] = nil
+end
+
+function MT.CustomNames()
+    local names = {}
+    for n in pairs(db.custom) do names[#names + 1] = n end
+    table.sort(names)
+    return names
+end
+
+function MT.ResetCharacter()
+    db.chars[CharKey()] = { total = 0, byName = {}, byZone = {} }
+    char = db.chars[CharKey()]
+    sessionKills = 0
+    UpdateLabel()
+    Print("Count reset.")
+end
+
+function MT.Stats()
+    return char.total, sessionKills, AccountTotal()
+end
+
+---------------------------------------------------------------------------
+-- Slash commands: /murloc opens the options window.
+---------------------------------------------------------------------------
 SLASH_MURLOCTRACKER1 = "/murloc"
 SLASH_MURLOCTRACKER2 = "/mt"
 SlashCmdList.MURLOCTRACKER = function(msg)
-    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    local cmd, rest = msg:match("^(%S*)%s*(.-)$")
-    cmd = (cmd or ""):lower()
-
-    if cmd == "" or cmd == "stats" then
-        PrintStats()
-    elseif cmd == "show" or cmd == "hide" then
-        db.ui.shown = (cmd == "show")
-        frame:SetShown(db.ui.shown)
-    elseif cmd == "lock" or cmd == "unlock" then
-        db.ui.locked = (cmd == "lock")
-        Print(db.ui.locked and "Counter locked." or "Counter unlocked. Drag to move.")
-    elseif cmd == "add" then
-        local name = rest ~= "" and rest or UnitName("target")
-        if not name then Print("Target a mob or give a name: /murloc add <name>") return end
-        db.custom[name:lower()] = true
-        Print('"' .. name .. '" now counts as a murloc.')
-    elseif cmd == "remove" then
-        if rest == "" or not db.custom[rest:lower()] then
-            Print("No custom name \"" .. rest .. "\". See /murloc list.")
-            return
-        end
-        db.custom[rest:lower()] = nil
-        Print('"' .. rest .. '" removed.')
-    elseif cmd == "list" then
-        local names = {}
-        for n in pairs(db.custom) do names[#names + 1] = n end
-        table.sort(names)
-        Print(#names > 0 and ("Custom murlocs: " .. table.concat(names, ", ")) or "No custom murloc names.")
-    elseif cmd == "brag" then
+    local cmd = ((msg or ""):match("^%s*(%S*)") or ""):lower()
+    if cmd == "brag" then
         MT.Brag()
-    elseif cmd == "minimap" then
-        db.ui.minimapHidden = not db.ui.minimapHidden
-        mini:SetShown(not db.ui.minimapHidden)
-        Print("Minimap button " .. (db.ui.minimapHidden and "hidden." or "shown."))
-    elseif cmd == "chat" then
-        local mode = rest:lower()
-        if CHAT_MODES[mode] == nil then
-            Print("Kill sayings go to: " .. db.chat
-                .. ". Use /murloc chat emote | say | party | guild | self | off")
-            return
-        end
-        db.chat = mode
-        db.blockedChannels = {}  -- picking a channel again retries it
-        Print("Kill sayings now go to: " .. mode
-            .. (mode == "say" and " (emote outside instances; WoW blocks addon /say in the world)" or ""))
-    elseif cmd == "announce" then
-        db.announce = not db.announce
-        Print("Milestone messages " .. (db.announce and "on." or "off."))
-    elseif cmd == "reset" then
-        if rest:lower() ~= "confirm" then
-            Print("This wipes this character's murloc count. Type /murloc reset confirm")
-            return
-        end
-        db.chars[CharKey()] = { total = 0, byName = {}, byZone = {} }
-        char = db.chars[CharKey()]
-        sessionKills = 0
-        UpdateLabel()
-        Print("Count reset.")
     else
-        Help()
+        MT.OpenOptions()
     end
 end

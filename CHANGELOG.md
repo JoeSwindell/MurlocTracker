@@ -1,3 +1,21 @@
+# MurlocTracker 0.1.5
+
+## New
+- **Options window.** Every setting now has a checkbox, button or list instead of a typed
+  command:
+  - show or hide the counter, lock it, show or hide the minimap button
+  - where kill sayings go (emote, say, party, guild, only your chat window, or off)
+  - the message every 100 kills
+  - extra murloc names: type one or click **Add my target**, and remove them from the list
+  - **Yell my count!**, and **Reset this character's count** with a confirmation
+- Your kill totals are shown at the top of the window.
+
+## Changed
+- Right-clicking the counter or the minimap button opens the options window. Lock the counter
+  in the options.
+- `/murloc` and `/mt` open the options window. It's also in Options → AddOns → MurlocTracker.
+  The old typed settings commands are gone.
+
 # MurlocTracker 0.1.4
 
 ## Fixed

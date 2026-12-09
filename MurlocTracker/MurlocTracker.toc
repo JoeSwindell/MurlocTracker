@@ -2,8 +2,9 @@
 ## Title: MurlocTracker
 ## Notes: Counts every murloc you and your group kill. Mrglglgl!
 ## Author: JoeSwindell
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: MurlocTrackerDB
 ## IconTexture: Interface\Icons\INV_Misc_Head_Murloc_01
 
 Core.lua
+Options.lua
