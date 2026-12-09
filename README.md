@@ -1,6 +1,6 @@
 # MurlocTracker
 
-A World of Warcraft: Forever addon that counts every murloc you kill, cracks a joke in chat for
+A World of Warcraft: Forever addon that counts every murloc you kill, cracks a joke for
 each one, and lets you yell your total with a click. Mrglglgl!
 
 - `MurlocTracker/`: the addon. Copy or link this folder into `Interface/AddOns`.

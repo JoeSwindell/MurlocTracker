@@ -3,7 +3,7 @@
 **Count every murloc you kill. Mrglglglgl!**
 
 MurlocTracker keeps a running tally of every murloc you send back to the sea, and celebrates
-each one with a funny line in chat.
+each one with a funny line on your screen.
 
 Built for **World of Warcraft: Forever**.
 
@@ -12,38 +12,38 @@ Built for **World of Warcraft: Forever**.
 ## Features
 
 - **Kill counter:** a small counter with a murloc icon that you can drag anywhere on screen.
-- **A funny saying after every kill:** with your new total, for example
+- **A funny saying after every kill**, shown to you in big text and in your chat window, with
+  your new total, for example
   *"Murloc #42. The coastline is getting quieter."* There are 62 lines, and you never get
   the same one twice in a row.
 - **Brag button:** click the counter and your character **yells** the count to everyone
   around, for example *"BEHOLD! 500 MURLOCS HAVE FALLEN BEFORE ME! THE SEA TREMBLES AT MY
   NAME!"* There are 62 boastful lines.
-- **Minimap button:** click to brag, right-click for options, drag to move it.
+- **Minimap button:** click to brag, right-click or Shift-click for options, drag to move it.
 - **Stats on hover:** kills this session, kills across all your characters, the
   murlocs you kill most and your top zones.
 - **Group kills count:** a murloc counts if it was fighting you or your group when it died, and
   it wasn't tapped by someone else.
 - **Milestones:** a message every 100 kills.
-- **Options window:** every setting in one window, opened by right-clicking the counter or the
-  minimap button.
+- **Options window:** every setting in one window, opened by right-clicking or Shift-clicking
+  the counter or the minimap button.
 
 ## Options window
 
-Everything is set in an options window, no typing needed. Open it by **right-clicking the counter
-or the minimap button**, from **Options → AddOns → MurlocTracker**, or with `/murloc` (`/mt`).
+Everything is set in an options window, no typing needed. Open it by **right-clicking or Shift-clicking
+the counter or the minimap button**, from **Options → AddOns → MurlocTracker**, or with `/murloc` (`/mt`).
 
 - **Display:** show or hide the counter, lock it in place, show or hide the minimap button.
-- **Kill sayings:** where the line after each kill goes: an emote to players near you (default),
-  party chat, guild chat, only your own chat window, or off.
-- **How often:** say it after every kill, every 10 kills or every 100 kills.
+- **Kill sayings:** show the line after each kill in your chat window and as big text on your
+  screen (default), only one of them, or turn it off.
+- **How often:** show it after every kill, every 10 kills or every 100 kills.
 - **Milestones:** turn the message every 100 kills on or off.
 - **Extra murlocs:** type a name or click **Add my target** to count a mob MurlocTracker missed, and
   remove names from the list.
 - **Yell my count!** and **Reset this character's count** (it asks first).
 
-WoW doesn't let addons use /say for messages they send on their own, so kill sayings can't go
-to /say. Bragging yells, which works because you click to do it. If the game blocks automatic messages on a
-channel, MurlocTracker shows the kill sayings in your own chat window instead and tells you.
+Kill sayings are only shown to you. WoW: Forever doesn't let addons send chat messages on their
+own, so to show off your count to everyone, click the counter: your character yells it.
 
 ## Notes
 

@@ -1,3 +1,17 @@
+# MurlocTracker 0.1.9
+
+## Fixed
+- The "blocked from an action only available to the Blizzard UI" popup after kills. WoW: Forever
+  doesn't let addons send chat messages on their own, and the kill saying was sent as an emote.
+  Kill sayings are now only shown to you, so it can't happen again.
+
+## Changed
+- Kill sayings show in your chat window and as big text in the middle of your screen. In the
+  options you can pick one of them or turn them off. The emote, party and guild choices are
+  gone.
+- Shift-clicking the counter or the minimap button also opens the options window.
+- Bragging still yells your count to everyone, because you click to do it.
+
 # MurlocTracker 0.1.8
 
 ## Removed

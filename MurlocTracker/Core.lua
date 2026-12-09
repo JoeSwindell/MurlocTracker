@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.8"
+MT.VERSION = "0.1.9"
 
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100
@@ -153,9 +153,10 @@ local BRAGS = {
 }
 local BRAG_COOLDOWN = 10
 
--- Chat channel for the saying. No /say: addons can't use it for automatic messages.
--- A saved "say" from an older version turns into "emote" in InitDB.
-local CHAT_MODES = { emote = "EMOTE", party = "PARTY", guild = "GUILD", self = true, off = false }
+-- Where kill sayings show. They are only ever shown to you: WoW: Forever blocks addons from
+-- sending chat messages on their own (an automatic emote raised the "only available to the
+-- Blizzard UI" popup), so public chat only happens when you click (bragging).
+local SHOW_MODES = { chat = true, screen = true, both = true, off = true }
 
 local db, char
 local engaged = {}  -- [guid] = time our group last hit it
@@ -178,13 +179,7 @@ end
 local function OnBlocked(fn)
     local s = sending
     db.blocked = { fn = tostring(fn), source = s and s.source, channel = s and s.channel, at = time() }
-    if s and s.source == "kill" then
-        -- Automatic kill sayings can't use this channel here: send them to our own window from now on.
-        db.blockedChannels[s.channel] = true
-        Print(("The game doesn't let addons send automatic messages to %s, so kill sayings will"
-            .. " show here instead. You can pick Party or Guild chat in the options (/murloc)."):format(s.channel:lower()))
-        Print(s.text)
-    elseif s and s.source == "brag" then
+    if s and s.source == "brag" then
         Print("The game blocked the yell. Try again out of combat.")
     else
         Print(("The game blocked a call to |cffffd200%s|r. Please report this."):format(tostring(fn)))
@@ -202,9 +197,12 @@ local function InitDB()
     db.custom = db.custom or {}
     db.ui = db.ui or { shown = true, locked = false }
     if db.announce == nil then db.announce = true end
-    if CHAT_MODES[db.chat] == nil then db.chat = "emote" end
+    if not SHOW_MODES[db.sayShow] then
+        -- Older versions sent kill sayings to a chat channel (db.chat); keep "off" if it was off.
+        db.sayShow = (db.chat == "off") and "off" or "both"
+    end
+    db.chat, db.blockedChannels = nil, nil
     if db.sayEvery ~= 1 and db.sayEvery ~= 10 and db.sayEvery ~= 100 then db.sayEvery = 1 end
-    db.blockedChannels = db.blockedChannels or {}
     local key = CharKey()
     db.chars[key] = db.chars[key] or { total = 0, byName = {}, byZone = {} }
     char = db.chars[key]
@@ -311,7 +309,8 @@ frame:SetScript("OnDragStop", function(self)
     SavePosition()
 end)
 frame:SetScript("OnClick", function(_, button)
-    if button == "RightButton" then
+    if button == "RightButton" or IsShiftKeyDown() then
+        dragged = false
         MT.OpenOptions()
     elseif dragged then
         dragged = false  -- releasing a drag isn't a brag
@@ -353,7 +352,7 @@ frame:SetScript("OnEnter", function(self)
     AddStatsToTooltip()
     GameTooltip:AddLine("Click to yell your count!", 0.2, 1, 0.2)
     if not db.ui.locked then GameTooltip:AddLine("Drag to move", 0.5, 0.5, 0.5) end
-    GameTooltip:AddLine("Right-click for options", 0.5, 0.5, 0.5)
+    GameTooltip:AddLine("Right-click or Shift-click for options", 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end)
 frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -418,7 +417,7 @@ end)
 mini:SetScript("OnClick", function(_, button)
     if miniDragged then
         miniDragged = false
-    elseif button == "RightButton" then
+    elseif button == "RightButton" or IsShiftKeyDown() then
         MT.OpenOptions()
     else
         MT.Brag()
@@ -428,7 +427,7 @@ mini:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     AddStatsToTooltip()
     GameTooltip:AddLine("Click to yell your count!", 0.2, 1, 0.2)
-    GameTooltip:AddLine("Right-click for options", 0.5, 0.5, 0.5)
+    GameTooltip:AddLine("Right-click or Shift-click for options", 0.5, 0.5, 0.5)
     GameTooltip:AddLine("Drag to move this button", 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end)
@@ -439,7 +438,7 @@ mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
 ---------------------------------------------------------------------------
 local lastSaying
 local function SayKill(name, total)
-    local mode = db.chat
+    local mode = db.sayShow
     if mode == "off" then return end
     if total % (db.sayEvery or 1) ~= 0 then return end
 
@@ -459,17 +458,14 @@ local function SayKill(name, total)
         text = fmt:format(total)
     end
 
-    local channel = CHAT_MODES[mode]
-    if channel == "PARTY" and not IsInGroup() then channel = true end
-    if channel == "GUILD" and not IsInGuild() then channel = true end
-
-    -- A channel the game blocked for automatic messages before goes to our own window.
-    if channel ~= true and db.blockedChannels[channel] then channel = true end
-
-    if channel == true then
-        Print(text)
-    else
-        MT.SendChat(channel == "EMOTE" and (": " .. text) or text, channel, "kill", text)
+    if mode == "chat" or mode == "both" then
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff" .. text .. "|r")
+    end
+    if mode == "screen" or mode == "both" then
+        -- Big text in the middle of your screen, like a raid warning (only you see it).
+        local ok = RaidNotice_AddMessage and RaidWarningFrame
+            and pcall(RaidNotice_AddMessage, RaidWarningFrame, text, { r = 0.2, g = 0.8, b = 1 })
+        if not ok and UIErrorsFrame then UIErrorsFrame:AddMessage(text, 0.2, 0.8, 1) end
     end
 end
 
@@ -595,11 +591,10 @@ end)
 -- Settings API (used by the options window in Options.lua)
 ---------------------------------------------------------------------------
 MT.Print = Print
-MT.CHAT_ORDER = {
-    { key = "emote", label = "Emote (players near you)" },
-    { key = "party", label = "Party chat" },
-    { key = "guild", label = "Guild chat" },
-    { key = "self", label = "Only my chat window" },
+MT.SHOW_ORDER = {
+    { key = "both", label = "My chat window and my screen" },
+    { key = "chat", label = "My chat window" },
+    { key = "screen", label = "Big text on my screen" },
     { key = "off", label = "Off" },
 }
 MT.MILESTONES_EVERY = MILESTONES_EVERY
@@ -620,10 +615,8 @@ function MT.SetMinimapShown(shown)
     mini:SetShown(shown and true or false)
 end
 
-function MT.SetChatMode(mode)
-    if CHAT_MODES[mode] == nil then return end
-    db.chat = mode
-    db.blockedChannels = {}  -- picking a channel again retries it
+function MT.SetSayShow(mode)
+    if SHOW_MODES[mode] then db.sayShow = mode end
 end
 
 MT.SAY_EVERY = {

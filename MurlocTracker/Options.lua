@@ -4,7 +4,7 @@
 local ADDON = ...
 local MT = MurlocTracker
 
-local WIDTH, HEIGHT = 640, 458
+local WIDTH, HEIGHT = 640, 444
 local COL2 = 330  -- x of the right column
 
 local win = CreateFrame("Frame", "MurlocTrackerOptions", UIParent, "BasicFrameTemplateWithInset")
@@ -108,31 +108,31 @@ Check("Show the minimap button", 16, -136,
     function() return not MT.GetDB().ui.minimapHidden end, MT.SetMinimapShown)
 
 Heading("Kill sayings", 18, -174)
-Note("After every kill, say a funny line with your new total in:", 18, -196)
+Note("A funny line with your new total, shown only to you. Click the counter to yell your count to everyone.", 18, -196)
 
 local radios = {}
-for i, mode in ipairs(MT.CHAT_ORDER) do
+for i, mode in ipairs(MT.SHOW_ORDER) do
     local r = CreateFrame("CheckButton", nil, win, "UIRadioButtonTemplate")
     r:SetSize(18, 18)
-    r:SetPoint("TOPLEFT", 22, -214 - (i - 1) * 22)
+    r:SetPoint("TOPLEFT", 22, -226 - (i - 1) * 22)
     Label(r, mode.label)
     r:SetScript("OnClick", function()
-        MT.SetChatMode(mode.key)
+        MT.SetSayShow(mode.key)
         RefreshAll()
     end)
     radios[mode.key] = r
 end
 refreshers[#refreshers + 1] = function()
-    local current = MT.GetDB().chat
+    local current = MT.GetDB().sayShow
     for key, r in pairs(radios) do r:SetChecked(key == current) end
 end
 
-Note("How often:", 18, -330)
+Note("How often:", 18, -318)
 local everyRadios = {}
 for i, opt in ipairs(MT.SAY_EVERY) do
     local r = CreateFrame("CheckButton", nil, win, "UIRadioButtonTemplate")
     r:SetSize(18, 18)
-    r:SetPoint("TOPLEFT", 22 + (i - 1) * 100, -348)
+    r:SetPoint("TOPLEFT", 22 + (i - 1) * 100, -336)
     Label(r, opt.label)
     r:SetScript("OnClick", function()
         MT.SetSayEvery(opt.value)
@@ -144,11 +144,11 @@ refreshers[#refreshers + 1] = function()
     local db = MT.GetDB()
     for value, r in pairs(everyRadios) do
         r:SetChecked(value == db.sayEvery)
-        if db.chat == "off" then r:Disable() else r:Enable() end
+        if db.sayShow == "off" then r:Disable() else r:Enable() end
     end
 end
 
-Check(("Announce every %d kills"):format(MT.MILESTONES_EVERY), 16, -378,
+Check(("Announce every %d kills"):format(MT.MILESTONES_EVERY), 16, -364,
     function() return MT.GetDB().announce end, MT.SetAnnounce)
 
 ---------------------------------------------------------------------------
