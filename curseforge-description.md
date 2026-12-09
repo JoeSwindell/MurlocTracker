@@ -13,11 +13,11 @@ Built for **World of Warcraft: Forever**.
 
 - **Kill counter:** a small counter with a murloc icon that you can drag anywhere on screen.
 - **A funny saying after every kill:** with your new total, for example
-  *"Murloc #42. The coastline is getting quieter."* There are a dozen lines, and you never get
+  *"Murloc #42. The coastline is getting quieter."* There are 62 lines, and you never get
   the same one twice in a row.
 - **Brag button:** click the counter and your character **yells** the count to everyone
   around, for example *"BEHOLD! 500 MURLOCS HAVE FALLEN BEFORE ME! THE SEA TREMBLES AT MY
-  NAME!"* There are a dozen boastful lines.
+  NAME!"* There are 62 boastful lines.
 - **Minimap button:** click to brag, right-click for options, drag to move it.
 - **Stats on hover:** kills this session, kills across all your characters, the
   murlocs you kill most and your top zones.

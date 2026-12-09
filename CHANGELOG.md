@@ -1,3 +1,9 @@
+# MurlocTracker 0.1.7
+
+## New
+- 50 more kill sayings and 50 more brags, for 62 of each. You'll hear the same line a lot less
+  often.
+
 # MurlocTracker 0.1.6
 
 ## New
