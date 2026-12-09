@@ -34,16 +34,15 @@ or the minimap button**, from **Options → AddOns → MurlocTracker**, or with 
 
 - **Display:** show or hide the counter, lock it in place, show or hide the minimap button.
 - **Kill sayings:** where the line after each kill goes: an emote to players near you (default),
-  say, party chat, guild chat, only your own chat window, or off.
+  party chat, guild chat, only your own chat window, or off.
 - **How often:** say it after every kill, every 10 kills or every 100 kills.
 - **Milestones:** turn the message every 100 kills on or off.
 - **Extra murlocs:** type a name or click **Add my target** to count a mob MurlocTracker missed, and
   remove names from the list.
 - **Yell my count!** and **Reset this character's count** (it asks first).
 
-Outside dungeons and raids, WoW only lets addons use /say or /yell when you click something.
-Kill sayings happen on their own, so "Say" falls back to an emote in the open world. Bragging
-works everywhere, because you click to do it. If the game blocks automatic messages on a
+WoW doesn't let addons use /say for messages they send on their own, so kill sayings can't go
+to /say. Bragging yells, which works because you click to do it. If the game blocks automatic messages on a
 channel, MurlocTracker shows the kill sayings in your own chat window instead and tells you.
 
 ## Notes

@@ -1,4 +1,4 @@
-# Uploading MurlocTracker 0.1.7 to CurseForge
+# Uploading MurlocTracker 0.1.8 to CurseForge
 
 ## 1. Create the project (first time only)
 CurseForge → Authors → Create Project → World of Warcraft → Addons.
@@ -18,8 +18,8 @@ Project → Files → Upload File.
 
 | Field | Value |
 |---|---|
-| File | `MurlocTracker-0.1.7.zip` |
-| Display name | MurlocTracker 0.1.7 |
+| File | `MurlocTracker-0.1.8.zip` |
+| Display name | MurlocTracker 0.1.8 |
 | Release type | **Alpha** |
 | Game version | WoW Forever 1.60.1 |
 | Changelog | paste `CHANGELOG.md` (type: Markdown) |
@@ -45,7 +45,7 @@ version, no BOMs, every file the TOC lists exists), then writes `dist/MurlocTrac
 **On GitHub** (`.github/workflows/release.yml`, using the BigWigs packager and `.pkgmeta`):
 1. Bump `## Version` in `MurlocTracker/MurlocTracker.toc` (and `MT.VERSION` in `Core.lua`), add
    the release notes at the top of `CHANGELOG.md`, and commit.
-2. Tag and push the tag, for example `git tag v0.1.7` then `git push origin v0.1.7`.
+2. Tag and push the tag, for example `git tag v0.1.8` then `git push origin v0.1.8`.
 3. The workflow runs the checks, builds the zip and attaches it to a GitHub release, with only the
    newest `CHANGELOG.md` section as the release notes. Tags with "alpha" or "beta" in them are
    marked as such.

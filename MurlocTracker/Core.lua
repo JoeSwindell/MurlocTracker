@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.7"
+MT.VERSION = "0.1.8"
 
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100
@@ -153,9 +153,9 @@ local BRAGS = {
 }
 local BRAG_COOLDOWN = 10
 
--- Chat channel for the saying. SAY/YELL are blocked for addons outside instances,
--- so "say" falls back to an emote out in the world.
-local CHAT_MODES = { emote = "EMOTE", say = "SAY", party = "PARTY", guild = "GUILD", self = true, off = false }
+-- Chat channel for the saying. No /say: addons can't use it for automatic messages.
+-- A saved "say" from an older version turns into "emote" in InitDB.
+local CHAT_MODES = { emote = "EMOTE", party = "PARTY", guild = "GUILD", self = true, off = false }
 
 local db, char
 local engaged = {}  -- [guid] = time our group last hit it
@@ -460,7 +460,6 @@ local function SayKill(name, total)
     end
 
     local channel = CHAT_MODES[mode]
-    if channel == "SAY" and not IsInInstance() then channel = "EMOTE" end
     if channel == "PARTY" and not IsInGroup() then channel = true end
     if channel == "GUILD" and not IsInGuild() then channel = true end
 
@@ -598,7 +597,6 @@ end)
 MT.Print = Print
 MT.CHAT_ORDER = {
     { key = "emote", label = "Emote (players near you)" },
-    { key = "say", label = "Say (emote outside dungeons and raids)" },
     { key = "party", label = "Party chat" },
     { key = "guild", label = "Guild chat" },
     { key = "self", label = "Only my chat window" },

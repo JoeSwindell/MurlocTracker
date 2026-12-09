@@ -1,4 +1,4 @@
-# Packages MurlocTracker when a version tag is pushed (git tag v0.1.7 && git push origin v0.1.7)
+# Packages MurlocTracker when a version tag is pushed (git tag v0.1.8 && git push origin v0.1.8)
 # and attaches the zip to a GitHub release. It also uploads to CurseForge / Wago once their
 # project IDs are in MurlocTracker/MurlocTracker.toc (## X-Curse-Project-ID, ## X-Wago-ID) and the
 # matching repository secrets exist (CF_API_KEY, WAGO_API_TOKEN). Without them those steps are skipped.

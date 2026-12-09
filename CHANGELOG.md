@@ -1,3 +1,9 @@
+# MurlocTracker 0.1.8
+
+## Removed
+- The **Say** choice for kill sayings. WoW doesn't let addons use /say for messages they send on
+  their own. If you had picked Say, kill sayings now go out as an emote.
+
 # MurlocTracker 0.1.7
 
 ## New
