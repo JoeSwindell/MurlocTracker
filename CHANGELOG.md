@@ -1,3 +1,9 @@
+# MurlocTracker 0.1.6
+
+## New
+- **How often** in the options window, under Kill sayings: say a funny line after every kill,
+  every 10 kills or every 100 kills. Every kill is the default.
+
 # MurlocTracker 0.1.5
 
 ## New

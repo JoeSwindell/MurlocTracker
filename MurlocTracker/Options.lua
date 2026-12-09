@@ -4,7 +4,7 @@
 local ADDON = ...
 local MT = MurlocTracker
 
-local WIDTH, HEIGHT = 640, 430
+local WIDTH, HEIGHT = 640, 480
 local COL2 = 330  -- x of the right column
 
 local win = CreateFrame("Frame", "MurlocTrackerOptions", UIParent, "BasicFrameTemplateWithInset")
@@ -127,7 +127,28 @@ refreshers[#refreshers + 1] = function()
     for key, r in pairs(radios) do r:SetChecked(key == current) end
 end
 
-Check(("Announce every %d kills"):format(MT.MILESTONES_EVERY), 16, -350,
+Note("How often:", 18, -352)
+local everyRadios = {}
+for i, opt in ipairs(MT.SAY_EVERY) do
+    local r = CreateFrame("CheckButton", nil, win, "UIRadioButtonTemplate")
+    r:SetSize(18, 18)
+    r:SetPoint("TOPLEFT", 22 + (i - 1) * 100, -370)
+    Label(r, opt.label)
+    r:SetScript("OnClick", function()
+        MT.SetSayEvery(opt.value)
+        RefreshAll()
+    end)
+    everyRadios[opt.value] = r
+end
+refreshers[#refreshers + 1] = function()
+    local db = MT.GetDB()
+    for value, r in pairs(everyRadios) do
+        r:SetChecked(value == db.sayEvery)
+        if db.chat == "off" then r:Disable() else r:Enable() end
+    end
+end
+
+Check(("Announce every %d kills"):format(MT.MILESTONES_EVERY), 16, -400,
     function() return MT.GetDB().announce end, MT.SetAnnounce)
 
 ---------------------------------------------------------------------------

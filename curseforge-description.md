@@ -35,6 +35,7 @@ or the minimap button**, from **Options → AddOns → MurlocTracker**, or with 
 - **Display:** show or hide the counter, lock it in place, show or hide the minimap button.
 - **Kill sayings:** where the line after each kill goes: an emote to players near you (default),
   say, party chat, guild chat, only your own chat window, or off.
+- **How often:** say it after every kill, every 10 kills or every 100 kills.
 - **Milestones:** turn the message every 100 kills on or off.
 - **Extra murlocs:** type a name or click **Add my target** to count a mob MurlocTracker missed, and
   remove names from the list.

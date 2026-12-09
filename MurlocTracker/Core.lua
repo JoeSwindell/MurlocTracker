@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.5"
+MT.VERSION = "0.1.6"
 
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100
@@ -103,6 +103,7 @@ local function InitDB()
     db.ui = db.ui or { shown = true, locked = false }
     if db.announce == nil then db.announce = true end
     if CHAT_MODES[db.chat] == nil then db.chat = "emote" end
+    if db.sayEvery ~= 1 and db.sayEvery ~= 10 and db.sayEvery ~= 100 then db.sayEvery = 1 end
     db.blockedChannels = db.blockedChannels or {}
     local key = CharKey()
     db.chars[key] = db.chars[key] or { total = 0, byName = {}, byZone = {} }
@@ -340,6 +341,7 @@ local lastSaying
 local function SayKill(name, total)
     local mode = db.chat
     if mode == "off" then return end
+    if total % (db.sayEvery or 1) ~= 0 then return end
 
     local i
     repeat i = math.random(#SAYINGS) until i ~= lastSaying or #SAYINGS == 1
@@ -524,6 +526,16 @@ function MT.SetChatMode(mode)
     if CHAT_MODES[mode] == nil then return end
     db.chat = mode
     db.blockedChannels = {}  -- picking a channel again retries it
+end
+
+MT.SAY_EVERY = {
+    { value = 1, label = "Every kill" },
+    { value = 10, label = "Every 10" },
+    { value = 100, label = "Every 100" },
+}
+
+function MT.SetSayEvery(n)
+    if n == 1 or n == 10 or n == 100 then db.sayEvery = n end
 end
 
 function MT.SetAnnounce(on)
