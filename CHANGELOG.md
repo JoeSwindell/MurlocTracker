@@ -1,3 +1,9 @@
+# MurlocTracker 0.1.10
+
+## Changed
+- New versions are now uploaded to CurseForge automatically, so the CurseForge app gets
+  updates at the same time as GitHub. No changes in the game.
+
 # MurlocTracker 0.1.9
 
 ## Fixed
