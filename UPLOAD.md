@@ -52,5 +52,5 @@ version, no BOMs, every file the TOC lists exists), then writes `dist/MurlocTrac
 
 To upload to CurseForge automatically as well, add `## X-Curse-Project-ID: <id>` to
 `MurlocTracker/MurlocTracker.toc` (the ID is on the project page once it is approved), and add a
-repository secret `CF_API_KEY` with an API token from curseforge.com → My Profile → API Tokens.
+repository secret `CF_API_KEY` with an API token from https://legacy.curseforge.com/account/api-tokens.
 For Wago: `## X-Wago-ID: <id>` and a `WAGO_API_TOKEN` secret. Without them those uploads are skipped.
