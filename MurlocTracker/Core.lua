@@ -4,7 +4,7 @@ local ADDON = ...
 local MT = {}
 _G.MurlocTracker = MT
 
-MT.VERSION = "0.1.10"
+MT.VERSION = "0.1.11"
 
 local ICON = "Interface\\Icons\\INV_Misc_Head_Murloc_01"
 local MILESTONES_EVERY = 100

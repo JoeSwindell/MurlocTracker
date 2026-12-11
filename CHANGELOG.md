@@ -1,3 +1,11 @@
+# MurlocTracker 0.1.11
+
+## Changed
+- First version uploaded to CurseForge automatically. It has everything since 0.1.2: the
+  options window (right-click or Shift-click the counter or minimap button), kill sayings shown
+  as big text and in your chat window every 1, 10 or 100 kills, 62 kill sayings and 62 brags,
+  and the fix for the "blocked from an action only available to the Blizzard UI" popup.
+
 # MurlocTracker 0.1.10
 
 ## Changed
